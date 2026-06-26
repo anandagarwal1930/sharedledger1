@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0F1B2D"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="SharedLedger"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<title>SharedLedger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0F1B2D; --bg2:#162236; --border:#1E2F45;
+  --accent:#3B82F6; --accent-s:#1D3A5F;
+  --green:#10B981; --green-s:#052E1E;
+  --coral:#F43F5E; --coral-s:#2D0A13;
+  --gold:#F59E0B; --white:#F0F4FA; --muted:#6B7E99; --card:#13243A;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html,body{height:100%;background:var(--bg);color:var(--white);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── App shell ── */
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+/* ── Top bar ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 12px;background:var(--bg2);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.topbar-logo{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.conn-pill{
+  display:flex;align-items:center;gap:5px;font-size:11px;
+  background:var(--border);padding:4px 9px;border-radius:99px;color:var(--muted);
+}
+.conn-dot{width:6px;height:6px;border-radius:50%;background:var(--coral);flex-shrink:0}
+.conn-dot.on{background:var(--green)}
+.net-badge{font-size:13px;font-weight:700}
+
+/* ── Scroll area ── */
+.scroll{flex:1;overflow-y:auto;padding:18px 16px 12px;-webkit-overflow-scrolling:touch}
+
+/* ── Bottom nav ── */
+.bottomnav{
+  display:flex;background:var(--bg2);border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);flex-shrink:0;
+}
+.bn-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:10px 4px;border:none;background:none;cursor:pointer;
+  color:var(--muted);font-size:10px;font-weight:500;font-family:inherit;
+  transition:color .15s;-webkit-tap-highlight-color:transparent;
+}
+.bn-btn .icon{font-size:20px;line-height:1}
+.bn-btn.active{color:var(--accent)}
+.bn-btn.active .icon{filter:drop-shadow(0 0 4px #3b82f680)}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px}
+.section-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.07em;text-transform:uppercase;margin:18px 0 10px}
+
+/* ── Summary strip ── */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:4px}
+.sum-card{border-radius:10px;padding:13px 12px}
+.sum-label{font-size:10px;color:var(--muted);margin-bottom:4px}
+.sum-val{font-size:16px;font-weight:700;line-height:1}
+
+/* ── Person cards ── */
+.person-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.person-grid::-webkit-scrollbar{display:none}
+.person-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:148px;flex-shrink:0}
+.pc-name{font-size:12px;color:var(--muted);margin-bottom:5px}
+.pc-bal{font-size:19px;font-weight:700;margin-bottom:8px;line-height:1}
+.pc-sub{display:flex;gap:8px;font-size:11px}
+
+/* ── Tx rows ── */
+.tx-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border)}
+.tx-row:last-child{border-bottom:none}
+.tx-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tx-info{flex:1;min-width:0}
+.tx-main{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.tx-amt{font-weight:700;font-size:13px;white-space:nowrap}
+.tx-del{background:none;border:none;cursor:pointer;color:var(--muted);font-size:19px;padding:0 4px;line-height:1;flex-shrink:0}
+.tx-del:active{color:var(--coral)}
+
+/* ── Form ── */
+.form-wrap{display:flex;flex-direction:column;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:12px;color:var(--muted)}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+input,select{
+  background:var(--bg);border:1px solid var(--border);border-radius:9px;
+  padding:11px 13px;color:var(--white);font-size:14px;outline:none;
+  width:100%;font-family:inherit;-webkit-appearance:none;appearance:none;
+  transition:border-color .15s;
+}
+input:focus,select:focus{border-color:var(--accent)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7E99' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+option{background:var(--bg2)}
+
+.type-toggle{display:flex;background:var(--bg);border-radius:9px;padding:3px;gap:3px}
+.type-btn{flex:1;padding:9px;border:1px solid transparent;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:400;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.type-btn.income {background:var(--green-s);color:var(--green);border-color:rgba(16,185,129,.3);font-weight:600}
+.type-btn.expense{background:var(--coral-s);color:var(--coral);border-color:rgba(244,63,94,.3);font-weight:600}
+.type-btn.off{background:transparent;color:var(--muted)}
+
+.btn{padding:13px;border-radius:10px;border:none;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;width:100%;transition:opacity .15s;-webkit-tap-highlight-color:transparent}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:active{opacity:.85}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-danger{background:var(--coral-s);color:var(--coral);border:1px solid rgba(244,63,94,.3)}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--muted)}
+.btn-outline:active{border-color:var(--accent);color:var(--white)}
+.btn-dashed{background:none;border:1px dashed var(--accent);color:var(--accent)}
+
+/* ── Member rows ── */
+.member-row{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);gap:10px}
+.member-row:last-child{border-bottom:none}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-s);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--accent);flex-shrink:0}
+
+/* ── Empty ── */
+.empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+
+/* ── Toast ── */
+#toast{
+  position:fixed;bottom:calc(70px + var(--safe-bottom) + 10px);left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:11px 18px;font-size:13px;font-weight:500;white-space:nowrap;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:99;opacity:0;transition:all .25s;pointer-events:none;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Loading ── */
+.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--white);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Page titles ── */
+.page-title{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-bottom:2px}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+
+/* ── Install banner ── */
+#install-banner{
+  display:none;align-items:center;justify-content:space-between;
+  background:var(--accent-s);border:1px solid rgba(59,130,246,.3);
+  border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:13px;gap:12px;
+}
+#install-banner button{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+
+/* ── Backup rows ── */
+.backup-row{border-radius:10px;padding:16px;margin-bottom:10px}
+.backup-title{font-weight:600;font-size:14px;margin-bottom:4px}
+.backup-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-logo">💰 SharedLedger</div>
+    <div class="topbar-right">
+      <div class="conn-pill"><div class="conn-dot" id="dot"></div><span id="conn-lbl">…</span></div>
+      <div class="net-badge mono" id="topbar-net" style="color:var(--muted)">—</div>
+    </div>
+  </div>
+
+  <!-- Install banner (shown if installable) -->
+  <div id="install-banner" style="margin:10px 16px 0;display:none">
+    <span>📲 Install SharedLedger as an app</span>
+    <button onclick="installApp()">Install</button>
+  </div>
+
+  <!-- Scroll content -->
+  <div class="scroll" id="scroll-area">
+
+    <!-- DASHBOARD -->
+    <div id="pg-dashboard">
+      <div id="dash-body"><div class="empty"><span class="spin"></span>Loading…</div></div>
+    </div>
+
+    <!-- ADD ENTRY -->
+    <div id="pg-add" style="display:none">
+      <div class="page-title">Add Entry</div>
+      <div class="page-sub">Record income or expense</div>
+      <div class="form-wrap">
+        <div class="type-toggle">
+          <button class="type-btn expense" id="tb-expense" onclick="setType('expense')">↓ Expense</button>
+          <button class="type-btn off"     id="tb-income"  onclick="setType('income')">↑ Income</button>
+        </div>
+        <div class="form-group"><label class="form-label">Member</label>
+          <select id="f-person"><option value="">Select member…</option></select></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select id="f-cat"><option value="">Select category…</option></select></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Amount (₹)</label>
+            <input type="number" id="f-amt" placeholder="0" inputmode="decimal" min="0"/></div>
+          <div class="form-group"><label class="form-label">Date</label>
+            <input type="date" id="f-date"/></div>
+        </div>
+        <div class="form-group"><label class="form-label">Note (optional)</label>
+          <input type="text" id="f-note" placeholder="e.g. June rent"/></div>
+        <button class="btn btn-primary" id="add-btn" onclick="submitAdd()">Add Entry</button>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div id="pg-tx" style="display:none">
+      <div class="page-title">Transactions</div>
+      <div class="page-sub">All entries — live from cloud</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <select id="fp-person" onchange="loadTx()" style="flex:1;min-width:130px"><option value="All">All Members</option></select>
+        <select id="fp-type" onchange="loadTx()" style="flex:1;min-width:110px">
+          <option value="all">All Types</option><option value="income">Income</option><option value="expense">Expense</option>
+        </select>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span id="tx-count" style="font-size:12px;color:var(--muted)"></span>
+        <button onclick="loadTx()" style="background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;font-family:inherit">↻ Refresh</button>
+      </div>
+      <div class="card" id="tx-list"><div class="empty"><span class="spin"></span>Loading…</div></div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div id="pg-members" style="display:none">
+      <div class="page-title">Members</div>
+      <div class="page-sub">People tracked in this ledger</div>
+      <div class="card" id="members-list" style="margin-bottom:12px"></div>
+      <div id="add-member-area">
+        <button class="btn btn-dashed" onclick="toggleAddMember()">＋ Add Member</button>
+        <div id="add-member-form" style="display:none;margin-top:10px">
+          <div style="display:flex;gap:8px">
+            <input type="text" id="new-member" placeholder="Name…" onkeydown="if(event.key==='Enter')saveNewMember()" style="flex:1"/>
+            <button class="btn btn-primary" style="width:auto;padding:11px 16px;font-size:13px" onclick="saveNewMember()">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MORE (Backup) -->
+    <div id="pg-more" style="display:none">
+      <div class="page-title">Backup & Export</div>
+      <div class="page-sub">Your data is stored in the cloud</div>
+
+      <div class="card backup-row">
+        <div class="backup-title">📊 Export CSV</div>
+        <div class="backup-desc">Download all transactions as a spreadsheet — opens in Excel / Google Sheets.</div>
+        <a href="/api/export/csv" download><button class="btn btn-outline" style="width:100%">⬇ Download CSV</button></a>
+      </div>
+
+      <div class="card backup-row">
+        <div class="backup-title">💾 Download Backup</div>
+        <div class="backup-desc">Full JSON snapshot of all data. Keep it safe.</div>
+        <a href="/api/backup" download><button class="btn btn-outline" style="width:100%">⬇ Download JSON Backup</button></a>
+      </div>
+
+      <div class="card backup-row">
+        <div class="backup-title">📥 Restore Backup</div>
+        <div class="backup-desc"><span style="color:var(--coral);font-weight:600">Replaces all current data.</span> Upload a previously downloaded backup JSON.</div>
+        <input type="file" id="restore-file" accept=".json" style="margin-bottom:10px"/>
+        <button class="btn btn-primary" onclick="doRestore()">Restore from File</button>
+      </div>
+
+      <div class="card backup-row" style="border-color:rgba(244,63,94,.2)">
+        <div class="backup-title" style="color:var(--coral)">🗑 Clear All Data</div>
+        <div class="backup-desc">Permanently wipe everything from the cloud database.</div>
+        <button class="btn btn-danger" onclick="clearAll()">Clear Everything</button>
+      </div>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <!-- Bottom nav -->
+  <nav class="bottomnav">
+    <button class="bn-btn active" id="bn-dashboard" onclick="showPage('dashboard')">
+      <span class="icon">◈</span><span>Dashboard</span>
+    </button>
+    <button class="bn-btn" id="bn-add" onclick="showPage('add')">
+      <span class="icon">＋</span><span>Add</span>
+    </button>
+    <button class="bn-btn" id="bn-tx" onclick="showPage('tx')">
+      <span class="icon">≡</span><span>History</span>
+    </button>
+    <button class="bn-btn" id="bn-members" onclick="showPage('members')">
+      <span class="icon">◉</span><span>Members</span>
+    </button>
+    <button class="bn-btn" id="bn-more" onclick="showPage('more')">
+      <span class="icon">⋯</span><span>More</span>
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const CATS = {
+  income:  ['Salary','Freelance','Bonus','Investment','Dividend','Gift','Rental Income','Other Income'],
+  expense: ['Rent','Food','Transport','Groceries','Utilities','Shopping','Entertainment','Medical','Education','Travel','Subscriptions','Other']
+};
+let curType = 'expense';
+let allPeople = [];
+let deferredInstall = null;
+let toastTimer;
+
+// ── Utils ───────────────────────────────────────────────────────────────────
+const fmt = n => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+const today = () => new Date().toISOString().slice(0,10);
+
+function toast(msg, color='var(--green)') {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<span style="color:${color}">● </span>${msg}`;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+async function api(method, path, body) {
+  const r = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// ── Connection ──────────────────────────────────────────────────────────────
+async function checkConn() {
+  try {
+    await fetch('/api/health');
+    document.getElementById('dot').className = 'conn-dot on';
+    document.getElementById('conn-lbl').textContent = 'Live';
+  } catch {
+    document.getElementById('dot').className = 'conn-dot';
+    document.getElementById('conn-lbl').textContent = 'Offline';
+  }
+}
+
+// ── Pages ───────────────────────────────────────────────────────────────────
+function showPage(id) {
+  ['dashboard','add','tx','members','more'].forEach(p => {
+    document.getElementById('pg-'+p).style.display   = p===id ? '' : 'none';
+    document.getElementById('bn-'+p).classList.toggle('active', p===id);
+  });
+  document.getElementById('scroll-area').scrollTop = 0;
+  if (id==='dashboard') loadDashboard();
+  if (id==='add')       refreshAddForm();
+  if (id==='tx')        loadTx();
+  if (id==='members')   loadMembers();
+}
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const el = document.getElementById('dash-body');
+  try {
+    const d = await api('GET', '/api/summary');
+    const { summary, totalIncome, totalExpense, netBalance } = d;
+
+    const nb = document.getElementById('topbar-net');
+    nb.textContent = fmt(netBalance);
+    nb.style.color = netBalance >= 0 ? 'var(--green)' : 'var(--coral)';
+
+    let html = `
+      <div class="sum-grid">
+        <div class="sum-card" style="background:var(--green-s);border:1px solid rgba(16,185,129,.15)">
+          <div class="sum-label">Income</div>
+          <div class="sum-val mono" style="color:var(--green)">${fmt(totalIncome)}</div>
+        </div>
+        <div class="sum-card" style="background:var(--coral-s);border:1px solid rgba(244,63,94,.15)">
+          <div class="sum-label">Expense</div>
+          <div class="sum-val mono" style="color:var(--coral)">${fmt(totalExpense)}</div>
+        </div>
+        <div class="sum-card" style="background:var(--accent-s);border:1px solid rgba(59,130,246,.15)">
+          <div class="sum-label">Net</div>
+          <div class="sum-val mono" style="color:${netBalance>=0?'var(--green)':'var(--coral)'}">${fmt(netBalance)}</div>
+        </div>
+      </div>`;
+
+    if (summary.length === 0) {
+      html += `<div class="empty">No members yet.<br>Go to <b style="color:var(--accent)">Members</b> to add people.</div>`;
+    } else {
+      html += `<div class="section-label">Balances</div><div class="person-grid">`;
+      summary.forEach(s => {
+        html += `<div class="person-card">
+          <div class="pc-name">${s.person}</div>
+          <div class="pc-bal mono" style="color:${s.balance>=0?'var(--green)':'var(--coral)'}">${fmt(s.balance)}</div>
+          <div class="pc-sub">
+            <span style="color:var(--green)">↑${fmt(s.income)}</span>
+            <span style="color:var(--coral)">↓${fmt(s.expense)}</span>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    const txs = await api('GET', '/api/transactions');
+    html += `<div class="section-label">Recent Entries</div>`;
+    if (txs.length === 0) {
+      html += `<div class="card"><div class="empty">No entries yet. Tap <b style="color:var(--accent)">＋ Add</b>.</div></div>`;
+    } else {
+      html += `<div class="card">${txs.slice(0,12).map(txRow).join('')}</div>`;
+    }
+
+    el.innerHTML = html;
+  } catch(e) {
+    el.innerHTML = `<div class="empty">⚠️ Could not connect to server.<br><small>${e.message}</small></div>`;
+  }
+}
+
+// ── Tx row ──────────────────────────────────────────────────────────────────
+function txRow(t) {
+  const c = t.type==='income' ? 'var(--green)' : 'var(--coral)';
+  const s = t.type==='income' ? '+' : '−';
+  return `<div class="tx-row">
+    <div class="tx-dot" style="background:${c}"></div>
+    <div class="tx-info">
+      <div class="tx-main">${t.note||t.category}</div>
+      <div class="tx-meta">${t.category} · ${t.date} · ${t.person}</div>
+    </div>
+    <div class="tx-amt mono" style="color:${c}">${s}${fmt(t.amount)}</div>
+    <button class="tx-del" onclick="delTx('${t.id}')">×</button>
+  </div>`;
+}
+
+// ── Transactions ────────────────────────────────────────────────────────────
+async function loadTx() {
+  // Refresh filter people
+  const fp = document.getElementById('fp-person');
+  const cur = fp.value;
+  fp.innerHTML = '<option value="All">All Members</option>' +
+    allPeople.map(p => `<option value="${p}"${p===cur?' selected':''}>${p}</option>`).join('');
+
+  const person = fp.value;
+  const type   = document.getElementById('fp-type').value;
+  const list   = document.getElementById('tx-list');
+  list.innerHTML = `<div class="empty"><span class="spin"></span>Loading…</div>`;
+  try {
+    const txs = await api('GET', `/api/transactions?person=${encodeURIComponent(person)}&type=${type}`);
+    document.getElementById('tx-count').textContent = `${txs.length} entr${txs.length===1?'y':'ies'}`;
+    list.innerHTML = txs.length === 0
+      ? `<div class="empty">No matching transactions.</div>`
+      : txs.map(txRow).join('');
+  } catch(e) { list.innerHTML = `<div class="empty">Error: ${e.message}</div>`; }
+}
+
+async function delTx(id) {
+  await api('DELETE', `/api/transactions/${id}`);
+  toast('Deleted', 'var(--muted)');
+  loadTx();
+  loadDashboard();
+}
+
+// ── Add Entry ───────────────────────────────────────────────────────────────
+function setType(t) {
+  curType = t;
+  document.getElementById('tb-expense').className = `type-btn ${t==='expense'?'expense':'off'}`;
+  document.getElementById('tb-income').className  = `type-btn ${t==='income' ?'income' :'off'}`;
+  document.getElementById('f-cat').innerHTML =
+    '<option value="">Select category…</option>' + CATS[t].map(c=>`<option>${c}</option>`).join('');
+}
+
+async function refreshAddForm() {
+  try {
+    allPeople = await api('GET', '/api/people');
+    const sel = document.getElementById('f-person');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Select member…</option>' +
+      allPeople.map(p => `<option value="${p}"${p===cur?' selected':''}>${p}</option>`).join('');
+  } catch {}
+}
+
+async function submitAdd() {
+  const person   = document.getElementById('f-person').value.trim();
+  const category = document.getElementById('f-cat').value.trim();
+  const amount   = parseFloat(document.getElementById('f-amt').value);
+  const date     = document.getElementById('f-date').value || today();
+  const note     = document.getElementById('f-note').value.trim();
+
+  if (!person || !category || !amount || amount <= 0) {
+    toast('Fill in Member, Category & Amount', 'var(--gold)'); return;
+  }
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Saving…';
+  try {
+    await api('POST', '/api/transactions', { type:curType, person, category, amount, date, note });
+    document.getElementById('f-amt').value  = '';
+    document.getElementById('f-note').value = '';
+    document.getElementById('f-date').value = today();
+    toast(`${curType==='income'?'↑ Income':'↓ Expense'} saved for ${person}`,
+      curType==='income'?'var(--green)':'var(--coral)');
+  } catch(e) { toast('Save failed: '+e.message, 'var(--coral)'); }
+  btn.disabled = false; btn.innerHTML = 'Add Entry';
+}
+
+// ── Members ─────────────────────────────────────────────────────────────────
+async function loadMembers() {
+  const el = document.getElementById('members-list');
+  try {
+    const [people, sumData] = await Promise.all([
+      api('GET', '/api/people'),
+      api('GET', '/api/summary')
+    ]);
+    allPeople = people;
+    const sumMap = {};
+    sumData.summary.forEach(s => sumMap[s.person] = s);
+
+    if (people.length === 0) {
+      el.innerHTML = `<div class="empty">No members yet.</div>`;
+    } else {
+      el.innerHTML = people.map(p => {
+        const s = sumMap[p] || { income:0, expense:0, balance:0, count:0 };
+        return `<div class="member-row">
+          <div class="avatar">${p[0].toUpperCase()}</div>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:14px">${p}</div>
+            <div style="font-size:11px;color:var(--muted)">${s.count} transaction${s.count!==1?'s':''}</div>
+          </div>
+          <div class="mono" style="font-weight:700;font-size:14px;color:${s.balance>=0?'var(--green)':'var(--coral)'}">${fmt(s.balance)}</div>
+          <button class="tx-del" onclick="removeMember('${p}')">×</button>
+        </div>`;
+      }).join('');
+    }
+
+    // Update filter dropdowns too
+    const fp = document.getElementById('fp-person');
+    const cur = fp.value;
+    fp.innerHTML = '<option value="All">All Members</option>' +
+      people.map(p => `<option value="${p}"${p===cur?' selected':''}>${p}</option>`).join('');
+  } catch(e) { el.innerHTML = `<div class="empty">Error: ${e.message}</div>`; }
+}
+
+function toggleAddMember() {
+  const f = document.getElementById('add-member-form');
+  const show = f.style.display === 'none' || f.style.display === '';
+  f.style.display = show ? 'block' : 'none';
+  if (show) setTimeout(() => document.getElementById('new-member').focus(), 60);
+}
+
+async function saveNewMember() {
+  const name = document.getElementById('new-member').value.trim();
+  if (!name) return;
+  try {
+    await api('POST', '/api/people', { name });
+    document.getElementById('new-member').value = '';
+    document.getElementById('add-member-form').style.display = 'none';
+    await loadMembers();
+    toast(`${name} added`, 'var(--accent)');
+  } catch(e) { toast(e.message.includes('409')||e.message.includes('duplicate')?'Member already exists':'Error: '+e.message, 'var(--gold)'); }
+}
+
+async function removeMember(name) {
+  if (!confirm(`Remove "${name}" from the ledger?`)) return;
+  await api('DELETE', `/api/people/${encodeURIComponent(name)}`);
+  await loadMembers();
+  toast(`${name} removed`, 'var(--muted)');
+}
+
+// ── Backup / Restore ─────────────────────────────────────────────────────────
+async function doRestore() {
+  const file = document.getElementById('restore-file').files[0];
+  if (!file) { toast('Select a file first', 'var(--gold)'); return; }
+  if (!confirm('Replace ALL data from this backup?')) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const payload = { people: data.people || [], transactions: data.transactions || [] };
+    // Restore via series of API calls
+    await api('POST', '/api/restore', payload);
+    toast('Restored!');
+    loadDashboard();
+  } catch(e) { toast('Invalid backup: '+e.message, 'var(--coral)'); }
+}
+
+async function clearAll() {
+  if (!confirm('Wipe ALL data from the cloud? Cannot be undone.')) return;
+  await api('POST', '/api/restore', { people:[], transactions:[] });
+  toast('All data cleared', 'var(--coral)');
+  loadDashboard();
+}
+
+// ── Add restore endpoint call ────────────────────────────────────────────────
+// (The server already handles POST /api/restore via the existing route)
+
+// ── PWA Install ──────────────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(() => {
+    deferredInstall = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// ── Service Worker ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.getElementById('f-date').value = today();
+setType('expense');
+checkConn();
+loadDashboard();
+api('GET', '/api/people').then(p => { allPeople = p; }).catch(() => {});
+setInterval(checkConn, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "sharedledger-cloud",
+  "version": "2.0.0",
+  "description": "Centralised shared income & expense tracker — cloud edition",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
